@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- OG obrázok 1200×630. ?lang=sk|en prepína claim. Render sa vloží ako scene.png vedľa tohto súboru
+     (ideálne 1200×630, motív vpravo, ultramarínové pozadie). Bez neho sa ukáže výrez symbolu. -->
+<html lang="sk"><head><meta charset="utf-8"><title>IMMPIX OG</title><style>
+@font-face{font-family:Anybody;src:url(fonts/anybody-latin-standard-normal.woff2);font-weight:100 900;font-stretch:50% 150%;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Anybody;src:url(fonts/anybody-latin-ext-standard-normal.woff2);font-weight:100 900;font-stretch:50% 150%;unicode-range:U+0100-02FF}
+:root{--bg:#2436C9;--fg:#F4F3F8;--scene-fit:cover;--scene-pos:100% 50%;--scene-shift:0px}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;position:relative;background:var(--bg);color:var(--fg);font-family:Anybody,sans-serif}
+#scene,.fallback{position:absolute}
+#scene{inset:0;width:100%;height:100%;object-fit:var(--scene-fit);object-position:var(--scene-pos);transform:translateX(var(--scene-shift))}
+.fallback{width:600px;right:-120px;bottom:-75px;display:none}
+.no-scene .fallback{display:block}.no-scene #scene{display:none}
+.wm{position:absolute;left:64px;top:56px;width:190px}
+h1{position:absolute;left:60px;bottom:50px;font-size:132px;line-height:1.02;font-weight:760;letter-spacing:-.01em}
+h1 span{display:block;width:max-content;white-space:nowrap}
+</style></head><body>
+<img id="scene" src="scene.png" alt="" onerror="document.body.className='no-scene'">
+<svg class="fallback" viewBox="0 0 16 16"><path fill="#F4F3F8" d="M1 2h4v4h-4zM11 2h4v4h-4zM1 7h4v4h-4zM6 7h4v4h-4zM11 7h4v4h-4zM1 12h4v4h-4zM6 12h4v4h-4zM11 12h4v4h-4z"/><path fill="#FFD24A" d="M6 0h4v4h-4z"/></svg>
+<svg class="wm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 929.97 144.64" role="img" aria-label="IMMPIX"><path fill="currentColor" d="M0 144.64H38.58V9.64H0ZM71.16 144.64H109.59V35.82H109.97L147.28 141.01H193.54L230.84 35.82H231.23V144.64H269.66V9.64H206.7L170.56 114.07H170.26L134.11 9.64H71.16ZM297.26 144.64H335.69V35.82H336.07L373.38 141.01H419.64L456.94 35.82H457.33V144.64H495.76V9.64H432.8L396.66 114.07H396.36L360.21 9.64H297.26ZM523.36 144.64H562.24V108.94H614.81Q643.53 108.94 655.51 95.62Q667.49 82.3 667.49 59.15Q667.49 36.15 655.56 22.9Q643.64 9.64 614.81 9.64H523.36ZM562.24 83.29V35.3H604.18Q617.13 35.3 623.08 40.91Q629.02 46.53 629.02 59.3Q629.02 72.07 623.13 77.68Q617.24 83.29 604.18 83.29ZM695.0 57.86h38.58V144.64h-38.58zM759.48 144.64H805.55L844.86 94.03L884.01 144.64H929.97L872.06 77.84L928.31 9.64H882.35L844.86 61.4L807.22 9.64H761.15L817.17 77.84Z"/><rect x="695.0" y="0.0" width="38.58" height="38.58" fill="#FFD24A"/></svg>
+<h1></h1>
+<script>
+// riadky majú rovnakú veľkosť aj dĺžku, líši sa len šírka písma: úzky pixel, široký svet
+const T={sk:['V každom pixeli','je svet.'],en:['There is','a world','in every pixel.']},LINE=640;
+const l=new URLSearchParams(location.search).get('lang')==='en'?'en':'sk',h=document.querySelector('h1');document.documentElement.lang=l;
+for(const t of T[l]){const s=document.createElement('span');s.textContent=t;h.append(s)}
+const fit=()=>{for(const s of h.children){let a=50,b=150;for(let i=0;i<12;i++){const m=(a+b)/2;s.style.fontStretch=m+'%';s.getBoundingClientRect().width<LINE?a=m:b=m}}};
+Promise.all([...document.fonts].map(f=>f.load())).then(fit);
+</script></body></html>
