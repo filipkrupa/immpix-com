@@ -1,25 +1,38 @@
 // The pin field: heights are simulated on the CPU (springs + ripples), light is computed per pin, WebGL2 draws it.
 import { SHAPES } from './shapes.js';
+import { createAscii } from './ascii.js';
 export const S = 10; // edge of the block in world units
 const V = `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
-uniform mat4 uVP;uniform sampler2D uH;uniform float uS;uniform vec4 uBox;uniform highp int uSolo;
-out vec3 vW,vN;flat out ivec2 vC;out float vY;
-void main(){int n=textureSize(uH,0).x;float cs=uS/float(n);vec3 p;
+uniform mat4 uVP;uniform sampler2D uH,uA,uE;uniform float uS,uFly;uniform vec4 uBox;uniform highp int uSolo;
+out vec3 vW,vN;flat out ivec2 vC;out float vY;flat out vec3 vA,vL;
+float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.55);}
+float ph(ivec2 c,float n){vec2 u=(vec2(c)+.5)/n*2.-1.;return clamp(uFly*1.8-(min(1.,length(u)/1.42)*.55+h1(vec2(c))*.25),0.,1.);}
+// voxels between two stops: each leaves its pin, travels and is stacked on another one
+void fly(int n,float cs){int id=gl_InstanceID*2;ivec2 a=ivec2(id%n,id/n);a.x=min(n-1,a.x+(a.y&1));float m=ph(a,float(n)),e=m*m*(3.-2.*m),r1=h1(vec2(a)+3.),r2=h1(vec2(a)+9.),r3=h1(vec2(a)+17.);
+vec2 t=abs(vec2(a)+(vec2(r1,r2)-.5)*float(n)*.7);t=min(t,2.*float(n)-2.-t);ivec2 b=ivec2(t);
+float sz=cs*.955*(r3>.965?4.:r3>.84?2.:1.)*smoothstep(0.,.14,m)*(1.-smoothstep(.86,1.,m));
+vec3 A=vec3((float(a.x)+.5)*cs-uS*.5,texelFetch(uH,a,0).r,(float(a.y)+.5)*cs-uS*.5),B=vec3((float(b.x)+.5)*cs-uS*.5,texelFetch(uH,b,0).r,(float(b.y)+.5)*cs-uS*.5),p=mix(A,B,e);
+float up=sin(m*3.14159);p.y+=up*(.5+r2*r2*3.4);float w=up*(.35+r1*.7),c0=cos(w),s0=sin(w);p.xz=mat2(c0,s0,-s0,c0)*p.xz*(1.+up*.18*r3);
+vec3 q=vec3(aP.x,aP.y>1.5?.5:aP.y>.5?.43:-.5,aP.z),N=aN;float g=e*3.14159*(r1>.5?1.:-1.),c1=cos(g),s1=sin(g);mat2 R=mat2(c1,s1,-s1,c1);if(r2>.5){q.xy=R*q.xy;N.xy=R*N.xy;}else{q.yz=R*q.yz;N.yz=R*N.yz;}
+vec4 z=uVP*vec4(p,1.);sz*=1.-smoothstep(.56,.76,z.y/max(z.w,.01));p+=q*sz;vA=mix(texelFetch(uA,a,0).rgb,texelFetch(uA,b,0).rgb,e);vL=mix(texelFetch(uE,a,0).rgb,texelFetch(uE,b,0).rgb,e);vC=a;vY=1.;vW=p;vN=N;gl_Position=sz<.0005?vec4(0.,0.,9.,1.):uVP*vec4(p,1.);}
+void main(){vA=vL=vec3(0.);if(uSolo==2){int n=textureSize(uH,0).x;fly(n,uS/float(n));return;}int n=textureSize(uH,0).x;float cs=uS/float(n);vec3 p;
 if(uSolo==1){vC=ivec2(-1);vec3 q=vec3(aP.x,(aP.y>1.5?.5:aP.y>.5?.5-.07:-.5),aP.z);p=uBox.xyz+q*uBox.w;vY=1.;}
-else{vC=ivec2(gl_InstanceID%n,gl_InstanceID/n);float h=texelFetch(uH,vC,0).r;p=vec3((float(vC.x)+.5)*cs-uS*.5+aP.x*cs*.955,aP.y>1.5?h:aP.y>.5?h-cs*.075:-1.1,(float(vC.y)+.5)*cs-uS*.5+aP.z*cs*.955);vY=h-p.y;}
+else{vC=ivec2(gl_InstanceID%n,gl_InstanceID/n);float h=texelFetch(uH,vC,0).r;if(uFly>0.&&((vC.x+vC.y)&1)==0)h-=sin(ph(vC,float(n))*3.14159)*.32;p=vec3((float(vC.x)+.5)*cs-uS*.5+aP.x*cs*.955,aP.y>1.5?h:aP.y>.5?h-cs*.075:-1.1,(float(vC.y)+.5)*cs-uS*.5+aP.z*cs*.955);vY=h-p.y;}
 vW=p;vN=aN;gl_Position=uVP*vec4(p,1.);}`;
 const F = `#version 300 es
 precision highp float;precision highp sampler2D;
-in vec3 vW,vN;flat in ivec2 vC;in float vY;out vec4 o;
-uniform sampler2D uH,uA,uE,uG;uniform vec3 uEye,uSun,uSunC,uSkyT,uSkyB,uPix;uniform vec4 uBox;uniform vec2 uFoc;uniform float uS;uniform highp int uSolo;
+in vec3 vW,vN;flat in ivec2 vC;in float vY;flat in vec3 vA,vL;out vec4 o;
+uniform sampler2D uH,uA,uE,uG;uniform vec3 uEye,uSun,uSunC,uSkyT,uSkyB,uPix;uniform vec4 uBox;uniform vec2 uFoc;uniform float uS,uMask;uniform highp int uSolo;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.55);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031,c));}
 void main(){float dist=length(uEye-vW);float coc=clamp((abs(dist-uFoc.x)-uFoc.y*.25)/uFoc.y,0.,1.);
 vec3 N=normalize(vN),E=(uEye-vW)/dist;
 if(uSolo==1){float f=max(dot(N,E),0.);vec3 b=uPix*(vN.y>.5?1.5:abs(vN.x)>.5?.95:.72);o=vec4(enc(aces(b)),0.);return;}
+if(uSolo==2){vec3 L=normalize(uSun),B=vA*vA,e=vL*vL*3.,m=mix(uSkyB*.55,uSkyT*.75+.25,N.y*.5+.5);m=mix(vec3(dot(m,vec3(.3,.5,.2))),m,.55);vec3 pl=uBox.xyz-vW;float pd=dot(pl,pl);
+vec3 k=B*(m*.74+uSunC*max(dot(N,L),0.))+uSunC*pow(max(dot(N,normalize(L+E)),0.),60.)*.5+B*uPix*uBox.w*1.6/(pd+.35)+e*.8;o=vec4(enc(aces(k*.92)),max(coc,uMask));if(uMask>1.)o.rgb*=mix(1.,smoothstep(.02,.25,max(e.r,e.g))*.72+.28,uMask-1.);return;}
 int n=textureSize(uH,0).x;vec4 H=texelFetch(uH,vC,0);vec3 A=texelFetch(uA,vC,0).rgb;A*=A;vec3 Em=texelFetch(uE,vC,0).rgb;Em=Em*Em*3.;
 float r1=hs(vec2(vC)),r2=hs(vec2(vC)+7.);A*=.93+.12*r1;N=normalize(N+vec3(r1-.5,0.,r2-.5)*.035);
 float ao=H.g,sh=H.b;
@@ -35,7 +48,7 @@ c+=uSunC*sp*sh*nl+mix(uSkyB,uSkyT,N.y*.5+.5)*(.03+.3*fr)*ao;
 c+=A*gl*(vN.y>.5?1.:.75)*mix(.55,1.,ao)+gl*.02;
 vec3 pl=uBox.xyz-vW;float pd=dot(pl,pl);c+=A*uPix*(max(dot(N,pl)/sqrt(pd),0.)*.85+.15)*uBox.w*2.6/(pd+.35)*mix(.4,1.,ao);
 c+=Em*(vN.y>.5?1.:.35+.65*exp(-vY*1.6));
-o=vec4(enc(aces(c*.92)),coc);}`;
+o=vec4(enc(aces(c*.92)),max(coc,uMask));if(uMask>1.)o.rgb*=mix(1.,smoothstep(.02,.25,max(Em.r,Em.g))*.72+.28,uMask-1.);}`;
 const BV = `#version 300 es
 precision highp float;out vec2 u;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);u=p;gl_Position=vec4(p*2.-1.,.9999,1.);}`;
 const BF = `#version 300 es
@@ -70,6 +83,7 @@ function pin() { // bevelled pillar without a bottom
   q([-i, 2, i], [i, 2, i], [i, 2, -i], [-i, 2, -i], [0, 1, 0]);
   const r = [[[-1, 1], [1, 1], [0, 1]], [[1, 1], [1, -1], [1, 0]], [[1, -1], [-1, -1], [0, -1]], [[-1, -1], [-1, 1], [-1, 0]]];
   for (const [A, B, n] of r) { q([A[0] * b, 1, A[1] * b], [B[0] * b, 1, B[1] * b], [B[0] * i, 2, B[1] * i], [A[0] * i, 2, A[1] * i], [n[0] * .7, .714, n[1] * .7]); q([A[0] * b, 0, A[1] * b], [B[0] * b, 0, B[1] * b], [B[0] * b, 1, B[1] * b], [A[0] * b, 1, A[1] * b], [n[0], 0, n[1]]); }
+  q([-b, 0, -b], [b, 0, -b], [b, 0, b], [-b, 0, b], [0, -1, 0]); // a bottom, only for loose voxels (last 6 vertices)
   return new Float32Array(p);
 }
 
@@ -79,7 +93,8 @@ export function createField(canvas, { n = 128, dpr = 2, post = true } = {}) {
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; };
   const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}, c = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < c; i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
   const P = { pin: prog(V, F), back: prog(BV, BF), halo: prog(HV, HF), blur: prog(BV, DF), post: prog(BV, PF) };
-  const verts = pin(), count = verts.length / 6, vao = gl.createVertexArray(), empty = gl.createVertexArray();
+  let type = null, face = 'monospace'; // characters, built on first use
+  const verts = pin(), count = verts.length / 6 - 6, vao = gl.createVertexArray(), empty = gl.createVertexArray();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
   const N2 = n * n, G = 32;
@@ -145,12 +160,20 @@ export function createField(canvas, { n = 128, dpr = 2, post = true } = {}) {
   }
   function draw(L) { // L: skyT, skyB (0..1 display), sun, sunC, pix, box, focus, range, t
     const lin = c => c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), T3 = lin(L.skyT), B3 = lin(L.skyB);
+    const pins = mask => {
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); const q = P.pin; gl.useProgram(q.p); gl.bindVertexArray(vao);
+      [T.h, T.a, T.e, T.g].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(q.u.uH, 0); gl.uniform1i(q.u.uA, 1); gl.uniform1i(q.u.uE, 2); gl.uniform1i(q.u.uG, 3);
+      gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uS, S); gl.uniform1f(q.u.uMask, mask); gl.uniform3fv(q.u.uEye, eye); gl.uniform3fv(q.u.uSun, L.sun); gl.uniform3fv(q.u.uSunC, L.sunC); gl.uniform3fv(q.u.uSkyT, T3); gl.uniform3fv(q.u.uSkyB, B3); gl.uniform3fv(q.u.uPix, L.pix); gl.uniform4fv(q.u.uBox, L.box); gl.uniform2f(q.u.uFoc, L.focus, L.range);
+      gl.uniform1f(q.u.uFly, L.fly); gl.uniform1i(q.u.uSolo, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, N2);
+      if (L.fly > 0 && L.fly < 1) { gl.uniform1i(q.u.uSolo, 2); gl.drawArraysInstanced(gl.TRIANGLES, 0, count + 6, N2 >> 1); }
+    };
+    const A = L.ascii; if (!A || A.k < 1) solid(L, pins);
+    if (A) { if (!type) { type = createAscii(gl, prog, empty); type.font(face); } type.resize(w, hh, w / canvas.clientWidth, A.cell); const t = type.target(); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, t.w, t.h); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); pins(1 + A.glow); type.draw(L); }
+  }
+  function solid(L, pins) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, hh); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
     let q = P.back; gl.useProgram(q.p); gl.bindVertexArray(empty); gl.uniform3fv(q.u.uT, L.skyT); gl.uniform3fv(q.u.uB, L.skyB); gl.uniform3fv(q.u.uEye, eye); gl.uniformMatrix4fv(q.u.uInv, false, iVP); gl.uniform1f(q.u.uSh, L.shadow); gl.uniform1f(q.u.uS, S); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); q = P.pin; gl.useProgram(q.p); gl.bindVertexArray(vao);
-    [T.h, T.a, T.e, T.g].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(q.u.uH, 0); gl.uniform1i(q.u.uA, 1); gl.uniform1i(q.u.uE, 2); gl.uniform1i(q.u.uG, 3);
-    gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uS, S); gl.uniform3fv(q.u.uEye, eye); gl.uniform3fv(q.u.uSun, L.sun); gl.uniform3fv(q.u.uSunC, L.sunC); gl.uniform3fv(q.u.uSkyT, T3); gl.uniform3fv(q.u.uSkyB, B3); gl.uniform3fv(q.u.uPix, L.pix); gl.uniform4fv(q.u.uBox, L.box); gl.uniform2f(q.u.uFoc, L.focus, L.range);
-    gl.uniform1i(q.u.uSolo, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, N2);
+    pins(0); q = P.pin;
     if (L.box[3] > .01) { gl.uniform1i(q.u.uSolo, 1); gl.disable(gl.CULL_FACE); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, 1); }
     gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); q = P.halo; gl.useProgram(q.p); gl.bindVertexArray(empty); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform4fv(q.u.uBox, L.box); gl.uniform1f(q.u.uR, L.box[3] * 4); gl.uniform2f(q.u.uA, L.fx, L.fx * w / hh); gl.uniform3fv(q.u.uPix, L.pix); gl.uniform1f(q.u.uK, L.halo); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.full.f); gl.blitFramebuffer(0, 0, w, hh, 0, 0, w, hh, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -168,5 +191,5 @@ export function createField(canvas, { n = 128, dpr = 2, post = true } = {}) {
   }
   function press(x, y, r, f) { const c = (x + 1) / 2 * n, d = (y + 1) / 2 * n, R = r * n / 2; for (let j = Math.max(1, Math.floor(d - R)); j < Math.min(n - 1, d + R); j++) for (let i = Math.max(1, Math.floor(c - R)); i < Math.min(n - 1, c + R); i++) { const k = 1 - Math.hypot(i + .5 - c, j + .5 - d) / R; if (k > 0) Wv[j * n + i] += f * k * k * (3 - 2 * k); } }
   const height = (x, y) => { const i = Math.min(n - 1, Math.max(0, Math.floor((x + 1) / 2 * n))), j = Math.min(n - 1, Math.max(0, Math.floor((y + 1) / 2 * n))); return H[j * n + i] + W[j * n + i]; };
-  return { n, gl, resize, simulate, camera, draw, pick, press, height, get dpr() { return cur; }, quality(d, p) { cur = d; usePost = p; }, project: (x, y, z) => { const v = [0, 1, 3].map(r => VP[r] * x + VP[4 + r] * y + VP[8 + r] * z + VP[12 + r]); return [v[0] / v[2], v[1] / v[2]]; }, get eye() { return eye; } };
+  return { n, gl, font(f) { face = f; type?.font(f); }, resize, simulate, camera, draw, pick, press, height, get dpr() { return cur; }, quality(d, p) { cur = d; usePost = p; }, project: (x, y, z) => { const v = [0, 1, 3].map(r => VP[r] * x + VP[4 + r] * y + VP[8 + r] * z + VP[12 + r]); return [v[0] / v[2], v[1] / v[2]]; }, get eye() { return eye; } };
 }

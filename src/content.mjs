@@ -4,7 +4,7 @@ export const SKY = [ // top, bottom, text on it (l = light, d = dark)
 export const T = {
   sk: {
     lang: 'sk', url: 'https://immpix.com/', other: ['en', '/en/', 'English'], title: 'IMMPIX – v každom pixeli je svet', desc: 'IMMPIX je kreatívne štúdio z Trnavy. Tvoríme interaktívne weby a AR, filmy, AI agentov, svetelné objekty, mapy z dronu, hry a darčeky so spomienkou.',
-    skip: 'Preskočiť na obsah', nav: 'Zastávky', soundOn: 'Zapnúť zvuk', soundOff: 'Vypnúť zvuk', home: 'IMMPIX, na začiatok',
+    skip: 'Preskočiť na obsah', to3d: 'Prepnúť do 3D', toascii: 'Prepnúť do ASCII', nav: 'Zastávky', soundOn: 'Zapnúť zvuk', soundOff: 'Vypnúť zvuk', home: 'IMMPIX, na začiatok',
     h1: 'V každom pixeli je svet.', lead: 'IMMPIX je kreatívne štúdio, ktoré spája umenie a technológiu. Tvoríme filmy, weby, hry a predmety, ktoré človeka vtiahnu.', enter: 'Vstúpiť', enterS: 'Vstúpiť so zvukom', start: 'Začiatok', end: 'Kontakt',
     st: [
       { id: 'svety', n: 'Weby a AR', h: 'Svety, do ktorých sa dá vojsť', p: 'Tvoríme weby, ktorými sa dá prechádzať, a rozšírenú realitu priamo v prehliadači. Nič sa neinštaluje, stačí odkaz alebo QR kód.', l: ['Imerzívne a 3D weby', 'Rozšírená a virtuálna realita', 'Virtuálne prehliadky 360°'], hint: 'Posuňte hranicu medzi dvoma svetmi.' },
@@ -18,7 +18,7 @@ export const T = {
   },
   en: {
     lang: 'en', url: 'https://immpix.com/en/', other: ['sk', '/', 'Slovenčina'], title: 'IMMPIX – there is a world in every pixel', desc: 'IMMPIX is a creative studio in Trnava, Slovakia. We make interactive websites and AR, films, AI agents, light objects, drone maps, games and keepsakes.',
-    skip: 'Skip to content', nav: 'Stops', soundOn: 'Turn sound on', soundOff: 'Turn sound off', home: 'IMMPIX, back to start',
+    skip: 'Skip to content', to3d: 'Switch to 3D', toascii: 'Switch to ASCII', nav: 'Stops', soundOn: 'Turn sound on', soundOff: 'Turn sound off', home: 'IMMPIX, back to start',
     h1: 'There is a world in every pixel.', lead: 'IMMPIX is a creative studio where art meets technology. We make films, websites, games and objects that draw people in.', enter: 'Enter', enterS: 'Enter with sound', start: 'Start', end: 'Contact',
     st: [
       { id: 'worlds', n: 'Web and AR', h: 'Worlds you can walk into', p: 'We build websites you move through and augmented reality that runs in the browser. Nothing to install, just a link or a QR code.', l: ['Immersive and 3D websites', 'Augmented and virtual reality', '360° virtual tours'], hint: 'Move the border between two worlds.' },

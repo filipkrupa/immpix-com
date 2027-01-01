@@ -55,7 +55,7 @@ Kontrast podľa WCAG 2.x, vypočítaný z hex hodnôt (platí oboma smermi):
 
 ## Písmo
 
-**Anybody Variable** na nadpisy, **Onest Variable** na všetko ostatné. Vždy načítajte `latin` aj `latin-ext`, inak sa rozpadne slovenská diakritika. Súbory sú v `brand/fonts/`.
+**Anybody Variable** na nadpisy, **Onest Variable** na všetko ostatné (vzhľad 3D). Vo vzhľade ASCII je jediným písmom **Martian Mono Variable**, pozri Dva vzhľady. Vždy načítajte `latin` aj `latin-ext`, inak sa rozpadne slovenská diakritika. Súbory sú v `brand/fonts/`.
 
 | Rola | Písmo | Veľkosť | Riadok | Nastavenie |
 |---|---|---|---|---|
@@ -71,6 +71,19 @@ Kontrast podľa WCAG 2.x, vypočítaný z hex hodnôt (platí oboma smermi):
 - Nadpisy sa píšu ako veta, nie verzálkami.
 - V claime strážte dotyk dĺžňov, mäkčeňov a spodných ťahov medzi riadkami.
 
+## Dva vzhľady
+
+**ASCII** je predvolený, **3D** je druhý. Obsah, farby zastávok, kamera aj správanie sú spoločné, líši sa kresba scény a písmo.
+
+- Zo znakov je iba scéna. Texty, tlačidlá a navigácia sú vždy skutočný text.
+- Písmo ASCII: Martian Mono, `wdth 75`; nadpisy `wght 700`, text 400, tlačidlo 700. Veľkosti sú menšie než v 3D, lebo znaky sú širšie. Najmenší text 13 px. Licencia OFL, `brand/fonts/martian-mono-OFL.txt`.
+- Na tmavej zastávke znaky svietia (hustota = svetlo), na svetlej sú atramentové (hustota = tieň).
+- Znaky sa textu vyhnú, pod písmenami ostáva čisté pozadie. Kontrast textu aspoň 4,5 : 1.
+- Živý pixel je v ASCII žltý kurzor.
+- Prechod je vlna od prepínača, 1 300 ms. Kamera ostáva na mieste; výnimka je zastávka Kontakt, kde je v ASCII bližšie, aby sa slovo dalo prečítať.
+
+**Prepínač vzhľadu** je malá porcelánová dlaždica s listrovou glazúrou. Pomenúva cieľ: v ASCII „3D“, v 3D „ASCII“. Je to jediný prvok, ktorý smie mať farebný prechod a nakláňať sa; odtiene glazúry sú z farieb zastávok. Text je atrament. Pri `prefers-reduced-motion` stojí.
+
 ## Tvar
 
 - Základná jednotka 4 px, rozostupy 4, 8, 16, 24, 40, 64, 104.
@@ -83,8 +96,9 @@ Kontrast podľa WCAG 2.x, vypočítaný z hex hodnôt (platí oboma smermi):
 2. **Zmena má miesto pôvodu.** Vlna sa šíri od dotyku, kurzora alebo živého pixela, nikdy zo všetkých strán naraz.
 3. **Porcelán má váhu.** Rýchly rozbeh, dlhé dosadnutie, bez pruženia: `cubic-bezier(.2, .8, .2, 1)`.
 4. **Trvanie:** odozva 120 ms, prvok rozhrania 240 ms, zmena scény 900 – 1 400 ms.
-5. **Pohyb nikdy nezdržuje.** Obsah a ovládanie fungujú hneď, scrollovanie sa neunáša.
-6. **`prefers-reduced-motion`:** scény sa vymenia bez vlny, nič sa nehýbe samo.
+5. **Medzi zastávkami sa svet preskladá.** Z bloku sa uvoľnia voxely, preletia a uložia sa do ďalšej scény. Riadi ich skrolovanie, fungujú oboma smermi a v pokoji nie je žiadny vidieť. Platí pre oba vzhľady.
+6. **Pohyb nikdy nezdržuje.** Obsah a ovládanie fungujú hneď, scrollovanie sa neunáša.
+7. **`prefers-reduced-motion`:** scény sa vymenia bez vlny, nič sa nehýbe samo.
 
 V rozhraní animujte len `transform` a `opacity`. Šírku písma animujte najviac raz, v claime.
 
@@ -104,9 +118,9 @@ V rozhraní animujte len `transform` a `opacity`. Šírku písma animujte najvia
 
 ## Čomu sa vyhnúť
 
-- farebné prechody, neón, žiara okolo prvkov, sklenené karty
+- farebné prechody (okrem oblohy zastávok a glazúry prepínača), neón, žiara okolo prvkov, sklenené karty
 - drobné verzálkové nadpisy nad nadpismi, číslovanie sekcií na ozdobu
 - žltá ako plocha alebo druhá žltá vec na tej istej obrazovke
-- pixel art a retro hry: pixel je tu porcelánový predmet, nie nostalgia
+- pixel art a retro hry: pixel je tu porcelánový predmet, nie nostalgia; ASCII je sadzba, nie starý terminál (žiadna zelená na čiernej, riadky obrazovky ani blikanie)
 - fotobanka, ikony v krúžkoch, rad troch rovnakých kariet
 - sľuby, čísla a referencie, ktoré nevieme doložiť

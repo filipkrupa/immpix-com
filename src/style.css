@@ -2,6 +2,8 @@
 @font-face{font-family:Anybody;src:url(/f/anybody-ext.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap;unicode-range:U+0100-02FF}
 @font-face{font-family:Onest;src:url(/f/onest-lat.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2013-2014,U+2018-201F,U+2026}
 @font-face{font-family:Onest;src:url(/f/onest-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02FF}
+@font-face{font-family:"Martian Mono";src:url(/f/mono-lat.woff2) format("woff2");font-weight:100 800;font-stretch:75% 112.5%;font-display:swap;unicode-range:U+0000-00FF,U+2013-2014,U+2018-201F,U+2026}
+@font-face{font-family:"Martian Mono";src:url(/f/mono-ext.woff2) format("woff2");font-weight:100 800;font-stretch:75% 112.5%;font-display:swap;unicode-range:U+0100-02FF}
 :root{--sun:#ffd24a;--ink:#fff;--g:clamp(20px,4.4vw,72px);background:#2032bd}
 [data-ink=d]{--ink:#12123a}
 *{box-sizing:border-box;margin:0}html{scroll-padding-top:0;-webkit-text-size-adjust:100%;touch-action:pan-y pinch-zoom}
@@ -43,3 +45,24 @@ ul{list-style:none;padding:0;margin-top:clamp(14px,1.8vw,26px);font-weight:560;f
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 @media (forced-colors:active){.dock a.on:before{background:Highlight}}
 @media (max-height:440px) and (min-aspect-ratio:95/100){.padsnd,.dock span{display:none}.c{padding:54px var(--g) 46px}h1{font-size:min(5.6vw,2.9rem)}h2{font-size:min(4.4vw,2.3rem)}.lead{font-size:.95rem;line-height:1.4}.row{flex-wrap:nowrap;white-space:nowrap}.last p+p{display:none}}
+
+/* look switch */
+.look{min-height:48px;min-width:48px;display:grid;place-items:center;-webkit-user-select:none;user-select:none}.look span{position:relative;display:grid;place-items:center;height:34px;padding:0 10px;background:#f4f3f8;color:#12123a;border:2px solid #12123a;overflow:hidden;will-change:transform}
+.look i{position:absolute;inset:0 -75%;background:linear-gradient(112deg,#f4f3f8 8%,#a9d3e8 20%,#f4f3f8 31%,#f4f3f8 38%,#f6d9cc 45%,#fff 48%,#fff 53%,#d9b9d2 57%,#f4f3f8 66%,#f4f3f8 72%,#c3dcd2 82%,#f4f3f8 94%);will-change:transform}
+.look b{position:relative;grid-area:1/1;line-height:1}.look b:nth-of-type(1){font:760 1.0625rem/1 Anybody,sans-serif}.look b:nth-of-type(2){font:700 .8125rem/1 "Martian Mono",monospace;font-stretch:75%}
+html:not([data-look="3d"]) .look:not([data-on]) b:nth-of-type(2),[data-look="3d"] .look:not([data-on]) b:nth-of-type(1),.look[data-on=ascii] b:nth-of-type(2),.look[data-on="3d"] b:nth-of-type(1){visibility:hidden}
+main,header a{transition:opacity .2s}.swap main,.swap header a.t{opacity:0}
+/* ASCII look: same page, one monospaced voice; only the scene is made of characters */
+[data-look=ascii] body{font-family:"Martian Mono",ui-monospace,monospace;font-stretch:75%;font-size:1rem}
+[data-look=ascii] :is(h1,h2){font-family:inherit;font-stretch:75%;font-weight:700;letter-spacing:-.045em;line-height:1.1}
+[data-look=ascii] h1{font-size:clamp(2.3rem,5vw,5.4rem)}[data-look=ascii] h2{font-size:clamp(1.8rem,3.5vw,3.7rem)}
+[data-look=ascii] .lead{font-size:clamp(.98rem,1.08vw,1.12rem)}[data-look=ascii] ul{font-size:clamp(.9375rem,1vw,1rem)}
+[data-look=ascii] :is(.hint,.padsnd,header a.t){font-size:.9375rem}[data-look=ascii] .btn{font:700 1rem/1.1 "Martian Mono",monospace;font-stretch:75%}[data-look=ascii] .ln{font-size:.9375rem}[data-look=ascii] :is(.last,.dock span){font-size:.875rem}
+@media (max-aspect-ratio:95/100){[data-look=ascii] h1{font-size:clamp(1.9rem,9.6vw,4.6rem)}[data-look=ascii] h2{font-size:clamp(1.5rem,7vw,3.6rem)}[data-look=ascii] .lead{font-size:.9375rem;line-height:1.45}[data-look=ascii] ul{font-size:.875rem}}
+@media (max-aspect-ratio:95/100) and (max-height:760px){[data-look=ascii] h1{font-size:min(9.4vw,38px)}[data-look=ascii] h2{font-size:min(6.6vw,28px)}[data-look=ascii] .lead{font-size:.875rem}[data-look=ascii] :is(.hint,.padsnd,.ln){font-size:.875rem}}
+@media (max-height:640px) and (min-aspect-ratio:95/100){[data-look=ascii] h1{font-size:min(5vw,44px)}[data-look=ascii] h2{font-size:min(3.7vw,34px)}[data-look=ascii] .lead{font-size:.875rem}[data-look=ascii] :is(.hint,.padsnd,.ln){font-size:.875rem}[data-look=ascii] .last{font-size:.8125rem}}
+@media (max-height:440px) and (min-aspect-ratio:95/100){[data-look=ascii] h1{font-size:min(4.2vw,2.2rem)}[data-look=ascii] h2{font-size:min(3.2vw,1.7rem)}[data-look=ascii] .lead{font-size:.8125rem}}
+@media (max-width:430px){.logo svg{height:21px}.look{min-width:44px}header{gap:3px}}
+@media (max-width:400px){header{gap:2px}.logo svg{height:19px}header a.w{padding-inline:4px}.look span{padding:0 7px;height:32px}.look b:nth-of-type(2){font-size:.75rem}}
+@media (forced-colors:active){.look i{display:none}}
+@media (max-width:374px){.logo svg{height:16px}.look span{padding:0 5px}}

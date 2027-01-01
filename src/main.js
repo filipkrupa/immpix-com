@@ -2,16 +2,17 @@ import { createField, S } from './field.js';
 import { textMask, AG, path, along } from './shapes.js';
 import { createAudio } from './audio.js';
 import { SKY } from './content.mjs';
+import { createTilt } from './tilt.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, W = window, tx = JSON.parse($('#tx').textContent);
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ease = x => x * x * (3 - 2 * x), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), sky = SKY.map(s => [rgb(s[0]), rgb(s[1])]);
 const calmQ = matchMedia('(prefers-reduced-motion: reduce)'); let calm = calmQ.matches; calmQ.addEventListener?.('change', e => calm = e.matches);
 const audio = createAudio(), secs = $$('[data-s]'), dock = $$('.dock a'), LAST = secs.length - 1;
 
 /* ---------- where we are ---------- */
-let tops = [], low = [], relayout = null;
+let tops = [], low = [], cuts = [], top = [], relayout = null;
 const measure = () => { tops = secs.map(s => [s.offsetTop, s.offsetHeight]); low = secs.map(s => { let b = 0; for (const e of s.firstElementChild.children) if (e.id !== 'pad' && e.offsetHeight) b = Math.max(b, e.offsetTop + e.offsetHeight); return b; }); };
 function station() {
   const y = scrollY + innerHeight * .5; let i = tops.findIndex(([a, h]) => y < a + h); if (i < 0) i = LAST; const u = clamp((y - tops[i][0]) / tops[i][1]);
@@ -37,6 +38,16 @@ sb.addEventListener('click', () => sound(!audio.on)); $$('.padsnd button').forEa
 const say = m => { const l = $('#live'); l.textContent = ''; requestAnimationFrame(() => l.textContent = m); };
 $('#copy')?.addEventListener('click', async e => { const b = e.currentTarget, a = b.dataset.a; try { await navigator.clipboard.writeText(a); b.textContent = tx.copied; say(tx.copied); } catch { b.textContent = a; } setTimeout(() => b.textContent = tx.copy, 3500); });
 
+/* ---------- two looks: ASCII (default) and 3D ---------- */
+const lk0 = $('.look'), isA = () => root.dataset.look !== '3d', turn = { k: isA() ? 1 : 0, to: isA() ? 1 : 0, o: [0, 0], t: -9e9 }; let swapT = 0;
+const name = () => lk0.setAttribute('aria-label', turn.to ? lk0.dataset.to3d : lk0.dataset.toascii); name(); lk0.hidden = false; const tilt = createTilt(lk0, () => calm);
+const faces = a => { const s = $('main').textContent, f = a ? ['400 condensed 16px "Martian Mono"'] : ['760 40px Anybody', '400 16px Onest']; return Promise.race([Promise.all(f.map(x => document.fonts?.load(x, s))).catch(() => { }), new Promise(r => setTimeout(r, 900))]); };
+lk0.addEventListener('click', async () => {
+  tilt.tap(); const a = turn.to ? 0 : 1, r = lk0.getBoundingClientRect(), id = ++swapT; turn.to = a; turn.o = [r.left + r.width / 2, r.top + r.height / 2]; turn.t = performance.now(); if (calm) turn.k = a;
+  name(); lk0.dataset.on = a ? 'ascii' : '3d'; try { localStorage.setItem('immpix-look', a ? 'ascii' : '3d'); } catch { } if (audio.on) audio.tap(); say(a ? 'ASCII' : '3D');
+  document.body.classList.add('swap'); await Promise.all([faces(a), new Promise(r => setTimeout(r, calm ? 0 : 200))]); if (id !== swapT) return; root.dataset.look = a ? 'ascii' : '3d'; layout(); document.body.classList.remove('swap');
+});
+
 /* ---------- the world ---------- */
 const cv = $('#world'), small = Math.min(innerWidth, innerHeight) < 620, cores = navigator.hardwareConcurrency || 4, q0 = new URLSearchParams(location.search);
 let F = null; try { F = createField(cv, { n: small || cores < 4 ? 96 : 128, dpr: small ? 2 : 1.75, post: !small || cores > 4 }); } catch (e) { console.warn('IMMPIX: 3D off', e.message); }
@@ -46,7 +57,12 @@ function layout() {
   const keep = station0(); root.classList.remove('flat'); root.classList.add('live');
   const ok = F && !F.lost && secs.every(s => { const c = s.firstElementChild, h = c.firstElementChild; return c.scrollHeight <= c.clientHeight + 2 && h.offsetTop >= (innerHeight < 440 ? 44 : 56) && h.scrollWidth <= innerWidth && [...c.children].every(e => e.id === 'pad' || e.offsetTop + e.offsetHeight <= c.clientHeight - (innerHeight < 440 ? 4 : 40)); });
   if (!ok) { root.classList.remove('live'); root.classList.add('flat'); secs.forEach(x => { x._o = undefined; const c = x.firstElementChild; c.style.opacity = ''; c.classList.remove('off'); }); }
-  measure(); if (keep !== null && ok !== layout.was && layout.was !== undefined) scrollTo({ top: secs[keep].offsetTop, behavior: 'instant' }); layout.was = ok; relayout?.(); onFlat();
+  cuts = ok ? secs.map(words) : []; top = ok ? $$('header > *').filter(e => e.offsetWidth).map(e => { const r = (e.matches('.logo') ? e.firstElementChild : e).getBoundingClientRect(); return [r.left - 6, r.top - 2, r.right + 6, r.bottom + 2]; }) : []; measure(); if (keep !== null && ok !== layout.was && layout.was !== undefined) scrollTo({ top: secs[keep].offsetTop, behavior: 'instant' }); layout.was = ok; relayout?.(); onFlat();
+}
+// where the words are (css px inside the stop), so that the characters of the scene leave room for them
+function words(s) {
+  const c = s.firstElementChild, o = c.getBoundingClientRect(), out = [], add = (r, x, y) => { if (r.width > 1 && r.height > 1) out.push([r.left - o.left - x, r.top - o.top - y, r.right - o.left + x, r.bottom - o.top + y]); };
+  const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), r = document.createRange(); while (w.nextNode()) { if (!w.currentNode.data.trim()) continue; r.selectNodeContents(w.currentNode); for (const b of r.getClientRects()) add(b, 9, 3); } $$('.btn', c).forEach(b => add(b.getBoundingClientRect(), 9, 9)); return out;
 }
 const station0 = () => tops.length ? Math.round(station()) : null;
 if (F) start(); layout(); let rw = innerWidth, rh = innerHeight; addEventListener('resize', () => { if (innerWidth !== rw || Math.abs(innerHeight - rh) > 140) { rw = innerWidth; rh = innerHeight; layout(); } else measure(); });
@@ -56,6 +72,7 @@ if (location.hash) { const i = secs.findIndex(s => '#' + s.id === location.hash)
 function start() {
   const n = F.n, ndc = (x, y) => [x / cv.clientWidth * 2 - 1, 1 - y / cv.clientHeight * 2];
   const st = { word: textMask(n), border: .1, gaze: [0, 0], blink: 1, packets: [], work: new Float32Array(8), hub: 0, lamp: { m: 7, d: .09, tw: 1.4, k: 2.6 }, print: 0, lit: 0, map: new Float32Array(n * n), drone: [-.5, -.4], pads: new Float32Array(36), draw: new Float32Array(n * n), drawn: false, light: [0, 0], reveal: 0 };
+  document.fonts?.load('600 condensed 12px "Martian Mono"').then(() => F.font('"Martian Mono", monospace')).catch(() => { });
   document.fonts?.load('800 40px Anybody').then(() => st.word = textMask(n)).catch(() => { });
   const KEY = 'immpix-pixel';
   try { const v = localStorage.getItem(KEY); if (v) { const m = JSON.parse(v); const o = m?.n; if (Number.isInteger(o) && o > 0 && o <= 512 && Array.isArray(m.d)) { const src = new Float32Array(o * o); for (const c of m.d) if (Array.isArray(c) && Number.isInteger(c[0]) && c[0] >= 0 && c[0] < o * o && Number.isFinite(c[1])) src[c[0]] = clamp(c[1] / 9); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) st.draw[j * n + i] = src[Math.floor((j + .5) / n * o) * o + Math.floor((i + .5) / n * o)]; } st.drawn = st.draw.some(v => v > .1); } } catch { }
@@ -83,6 +100,7 @@ function start() {
   pad.addEventListener('pointermove', e => { if (drawing && e.pointerId === pid) for (const c of e.getCoalescedEvents?.() || [e]) ink(c); });
   for (const k of ['pointerup', 'pointercancel']) pad.addEventListener(k, e => { if (drawing && e.pointerId === pid) { drawing = false; keep(); } });
   $('#clear').addEventListener('click', () => { st.draw.fill(0); keep(); });
+  const ready = () => { document.fonts?.load('400 34px Onest', $('h1').textContent); document.fonts?.load('800 64px Anybody'); }; if (st.drawn) ready(); $('#save').addEventListener('pointerenter', ready);
   $('#save').addEventListener('click', () => {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d'), bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, SKY[8][0]); bg.addColorStop(1, SKY[8][1]); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
     const cs = 900 / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = st.draw[j * n + i], r = Math.sin(i * 12.9 + j * 78.2) * 5; g.fillStyle = v > .05 ? `rgb(255,${mix(236, 200, v) + r},${mix(190, 60, v)})` : `rgb(${238 + r},${238 + r},${246 + r})`; g.fillRect(90 + i * cs, 110 + j * cs, cs * .9, cs * .9); }
@@ -129,14 +147,23 @@ function start() {
   // camera: calm poses, a dive between them -------------------
   const pose = [ // az, el, distance factor, target y, focus range
     [.62, .64, 2.2, .5, 8], [-.42, .52, 1.95, .7, 6], [0, 1.12, 1.72, .8, 9], [.72, .74, 2.05, .5, 8], [.5, .46, 2, 1.3, 7], [-.62, .62, 2.05, .6, 6], [.3, .92, 1.95, .5, 8], [-.16, 1.08, 1.72, .5, 9], [-.12, .98, 2.7, .1, 14]];
-  let R = 9, sm = 0, intro = 0, li = 0, lk = 0;
+  const lowC = []; let R = 9, sm = 0, intro = 0, li = 0, lk = 0;
   function shoot(s, dt, open) {
     const i = Math.min(LAST - 1, Math.floor(s)), k = s - i, a = pose[i], b = pose[i + 1], e = k * k * (3 - 2 * k), arc = calm ? 0 : Math.sin(k * Math.PI), VH = cv.clientHeight, asp = cv.clientWidth / VH, tall = asp < .95, end = i === LAST - 1;
     cam.az = mix(a[0], b[0], e) + arc * (i % 2 ? .5 : -.5) + (calm ? 0 : Math.sin(clock * .16) * .035); cam.el = mix(a[1], b[1], e) - (end ? 0 : arc * .22);
-    const half = Math.tan(cam.fov / 2), room = tall ? 1.02 : Math.min(.56, .92 / asp + .06), top = tall ? mix(low[i] || 0, low[i + 1] || 0, e) + 6 : 0, bot = innerHeight - 74, free = Math.max(.2, (bot - top) / VH), base = Math.max(S * 1.3 / (2 * half * asp * room), S / (2 * half * (tall ? Math.min(.56, free * 1.12) : .78))) / 1.75;
-    cam.dist = base * mix(a[2], b[2], e) * (1 - (end ? 0 : arc * .5)) * mix(5.5, 1, open); cam.ty = mix(a[3], b[3], e) + arc * .4; R = mix(a[4], b[4], e) * (1 - arc * .55) * Math.max(1, base / 18);
+    const near8 = end ? e * ease(turn.k) : 0; cam.el += near8 * .2; // characters are coarser than pins: step closer so the word can be read
+    const half = Math.tan(cam.fov / 2), room = tall ? 1.02 : Math.min(.56, .92 / asp + .06), top = tall ? mix(lowC[i] || 0, lowC[i + 1] || 0, e) + 6 : 0, bot = innerHeight - 74, free = Math.max(.2, (bot - top) / VH), base = Math.max(S * 1.3 / (2 * half * asp * room), S / (2 * half * (tall ? Math.min(.56, free * 1.12) : .78))) / 1.75;
+    cam.dist = base * mix(a[2], b[2], e) * (1 - near8 * (tall ? .3 : .28)) * (1 - (end ? 0 : arc * .5)) * mix(5.5, 1, open); cam.ty = mix(a[3], b[3], e) + arc * .4; R = mix(a[4], b[4], e) * (1 - arc * .55) * Math.max(1, base / 18);
     const off = tall ? [0, 1 - (top + bot) / VH - .02] : [.4, .03]; cam.sx = off[0] * (1 - arc * .7) * mix(.6, 1, open); cam.sy = off[1] * (1 - arc * .7);
     if (P.on && !P.touch && !calm) { const d = 1 - Math.exp(-dt * 2); li = mix(li, P.x, d); lk = mix(lk, P.y, d); } cam.az += li * .07; cam.el = clamp(cam.el + lk * .04, .12, 1.45);
+  }
+
+  // what the ASCII look needs to know: the wave, the paper, the room for words, and the living pixel as a cursor
+  const dark = z => SKY[z][2] === 'd' ? 1 : 0;
+  function letters(want, i, k) {
+    const q = cv.width / cv.clientWidth, H = cv.height, d = Math.round(want), o = 1 - ss(.2, .4, Math.abs(want - d)), list = []; for (const r of cuts[d] || []) list.push([r[0] * q, H - r[3] * q, r[2] * q, H - r[1] * q, o]); for (const r of top) list.push([r[0] * q, H - r[3] * q, r[2] * q, H - r[1] * q, 1]);
+    const [x, y] = F.project(box[0], box[1], box[2]), e = F.eye, D = Math.hypot(e[0] - box[0], e[1] - box[1], e[2] - box[2]), h = Math.max(box[3] * .62 * cam.fx / D * cv.width / 2, 7 * q), cx = (x + 1) / 2 * cv.width, cy = (y + 1) / 2 * H;
+    return { k: turn.k, dir: turn.to ? 1 : -1, o: [turn.o[0] * q, H - turn.o[1] * q], paper: mix(dark(i), dark(i + 1), ss(.3, .7, k)), glow: clamp(i + k - 7), cell: small ? 5 : clamp(innerWidth / 240, 5.5, 8), cuts: list, cursor: [cx - h, cy - h, cx + h, cy + h] };
   }
 
   // frame ----------------------------------------------------
@@ -147,14 +174,16 @@ function start() {
     F.resize(); const want = station(); sm = calm ? want : mix(sm, want, 1 - Math.exp(-dt * 6.5)); intro = calm ? 1 : Math.min(1, intro + dt / 2.6);
     arrive(Math.round(want)); const i = Math.min(LAST - 1, Math.floor(sm)), k = sm - i;
     secs.forEach((e, z) => { const o = 1 - ss(.2, .4, Math.abs(want - z)); if (e._o !== o) { e._o = o; const c = e.firstElementChild; c.style.opacity = o; c.classList.toggle('off', o < .5); } });
+    { const r = performance.now() - turn.t < 2500 ? 1 - Math.exp(-dt * 4) : 1; low.forEach((v, z) => lowC[z] = mix(lowC[z] ?? v, v, r)); } // the scene stays put while the words change
+    turn.k = calm ? turn.to : clamp(turn.k + Math.sign(turn.to - turn.k) * dt / 1.3);
     shoot(sm, dt, 1 - (1 - intro) ** 4); cam.fx = F.camera(cam); live(dt, sm); F.simulate(i, k, calm ? 0 : clock, dt, st, lerp3(suns[i], suns[i + 1], k), calm);
-    F.draw({ skyT: lerp3(sky[i][0], sky[i + 1][0], k), skyB: lerp3(sky[i][1], sky[i + 1][1], k), sun: lerp3(suns[i], suns[i + 1], k), sunC: lerp3(sunC[i], sunC[i + 1], k), pix, box, focus: cam.dist, range: R, t: calm ? 0 : clock, fx: cam.fx, halo: SKY[Math.round(sm)][2] === 'l' ? .3 : .12, shadow: .75 });
+    F.draw({ skyT: lerp3(sky[i][0], sky[i + 1][0], k), skyB: lerp3(sky[i][1], sky[i + 1][1], k), sun: lerp3(suns[i], suns[i + 1], k), sunC: lerp3(sunC[i], sunC[i + 1], k), pix, box, focus: cam.dist, range: R, t: calm ? 0 : clock, fx: cam.fx, halo: SKY[Math.round(sm)][2] === 'l' ? .3 : .12, shadow: .75, fly: calm ? 0 : clamp((k - .16) / .68), ascii: turn.k > 0 ? letters(want, i, k) : null });
     if (!shown) { shown = true; cv.classList.add('in'); }
     if (raw < .25 && !fixed && !q0.has('hq') && ++frames > 40) { slow = mix(slow || raw, raw, .04); if (frames > 110) { // try one step down, go back if it did not help
       if (trial) { trial = false; if (slow > was * .92) { setQ(--level); fixed = true; } }
       if (!fixed && slow > .026 && level < 3) { was = slow; setQ(++level); trial = true; frames = 0; slow = 0; } } }
   }
-  if (q0.has('hq')) W.__immpix = { st, F, get s() { return sm; }, set(v) { sm = v; intro = 1; }, adv(sec) { for (let z = 0; z < sec * 30; z++) { clock += 1 / 30; live(1 / 30, sm); const i = Math.min(LAST - 1, Math.floor(sm)); F.simulate(i, sm - i, clock, 1 / 30, st, suns[Math.round(sm)], calm); } } };
+  if (q0.has('hq')) W.__immpix = { st, F, turn, tilt, box, get s() { return sm; }, set(v) { sm = v; intro = 1; }, adv(sec) { for (let z = 0; z < sec * 30; z++) { clock += 1 / 30; live(1 / 30, sm); const i = Math.min(LAST - 1, Math.floor(sm)); F.simulate(i, sm - i, clock, 1 / 30, st, suns[Math.round(sm)], calm); } } };
   const run = () => { cancelAnimationFrame(raf); if (!document.hidden && !F.lost && root.classList.contains('live')) { last = performance.now(); raf = requestAnimationFrame(frame); } }; document.addEventListener('visibilitychange', run); relayout = run;
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); F.lost = true; cancelAnimationFrame(raf); layout(); });
   cv.addEventListener('webglcontextrestored', () => { try { if (sessionStorage.getItem('immpix-gl')) return; sessionStorage.setItem('immpix-gl', '1'); location.reload(); } catch { } });
