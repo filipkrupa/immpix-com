@@ -44,7 +44,7 @@ const onFlat = () => { if (root.classList.contains('flat')) arrive(Math.round(st
 // the immersive layout is used only when every text fits on the screen (zoom, large fonts, tiny windows fall back to a plain page)
 function layout() {
   const keep = station0(); root.classList.remove('flat'); root.classList.add('live');
-  const ok = F && !F.lost && secs.every(s => { const c = s.firstElementChild, h = c.firstElementChild; return c.scrollHeight <= c.clientHeight + 2 && h.offsetTop >= 56 && h.scrollWidth <= innerWidth && [...c.children].every(e => e.id === 'pad' || e.offsetTop + e.offsetHeight <= c.clientHeight - 40); });
+  const ok = F && !F.lost && secs.every(s => { const c = s.firstElementChild, h = c.firstElementChild; return c.scrollHeight <= c.clientHeight + 2 && h.offsetTop >= 56 && h.scrollWidth <= innerWidth && [...c.children].every(e => e.id === 'pad' || e.offsetTop + e.offsetHeight <= c.clientHeight - (innerHeight < 440 ? 4 : 40)); });
   if (!ok) { root.classList.remove('live'); root.classList.add('flat'); secs.forEach(x => { x._o = undefined; const c = x.firstElementChild; c.style.opacity = ''; c.classList.remove('off'); }); }
   measure(); if (keep !== null && ok !== layout.was && layout.was !== undefined) scrollTo({ top: secs[keep].offsetTop, behavior: 'instant' }); layout.was = ok; relayout?.(); onFlat();
 }
